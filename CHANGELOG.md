@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are Australia/Syd
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.2.0 - 2026-09-06
+
 ### Added
 - `pressDelay` config: wait a set number of seconds after spotting a card before pressing X, so the entrance animation can finish and the dismissal looks less abrupt. Default 0 keeps the old behaviour.
 - launchd LaunchAgent `org.hammerspoon.keepalive` that starts Hammerspoon at login and relaunches it within seconds if it quits or crashes. Installed by `install.sh`, removed by `install.sh uninstall`, skipped with `KEEPALIVE=0`.
