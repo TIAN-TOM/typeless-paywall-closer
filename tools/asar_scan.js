@@ -55,4 +55,4 @@ for (const h of hits) {
   seen.add(key);
   console.log(h.ctx.replace(/\n/g, '⏎'));
 }
-fs.writeFileSync('asar_files.txt', files.map(f => `${f.size}\t${f.unpacked ? 'U' : ' '}\t${f.p}`).join('\n'));
+fs.writeFileSync(path.join(__dirname, '..', 'docs', 'asar_files.txt'), files.map(f => `${f.size}\t${f.unpacked ? 'U' : ' '}\t${f.p}`).join('\n'));
