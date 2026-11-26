@@ -19,7 +19,7 @@
 -- Privacy: the scan reads the text of the floating bar only to compare it with
 -- the target titles. Nothing it reads is stored, logged, or sent anywhere.
 --
--- Menu bar: a "⌧" item shows status, lets you pause, scan, dump, open the log.
+-- Menu bar or Dock: a Typeless-inspired feather with a close badge shows status and controls.
 -- Log file: ~/Library/Logs/typeless-paywall-closer/activity.log
 --
 -- Debug helpers (Hammerspoon console, or `hs -c '...'` from a shell):
@@ -56,6 +56,7 @@ M.config = {
   logLevel       = "info",
   logFile        = os.getenv("HOME") .. "/Library/Logs/typeless-paywall-closer/activity.log",
   menubar        = true,
+  dockIcon       = false, -- use Hammerspoon's Dock tile; set menubar = false for Dock only
 }
 
 local log = hs.logger.new("typeless", M.config.logLevel)
@@ -67,6 +68,7 @@ local state = {
   enabled = true, lastAction = nil, closedCount = 0, menubar = nil,
   activeUntil = 0, lastScanAt = 0, lastMaintAt = 0, scanMode = "idle",
   pendingPress = nil,
+  dockCanvas = nil, dockPrevious = nil,
 }
 
 -- ---------------------------------------------------------------- helpers
@@ -509,19 +511,120 @@ local function buildMenu()
   return items
 end
 
+-- Draw the icon instead of relying on a font's tiny or missing Unicode glyph.
+-- Template images follow the menu bar's appearance, including dark mode.
+local function makeStatusIcon(enabled, size)
+  size = size or 18
+  local canvas = hs.canvas.new({ x = 0, y = 0, w = size, h = size })
+  canvas:transformation(hs.canvas.matrix.scale(size / 18))
+  -- Two swept shapes echo Typeless's tray mark. Draw them locally so the
+  -- icon does not depend on Typeless's installation path or bundled assets.
+  canvas:appendElements({
+    type = "segments", action = "fill", fillColor = { white = 0 }, closed = true,
+    coordinates = {
+      { x = 2.5, y = 3.4 },
+      { x = 14, y = 3.5, c1x = 6.5, c1y = 0.5, c2x = 10.8, c2y = 0.1 },
+      { x = 14.3, y = 15.2, c1x = 17.3, c1y = 7, c2x = 16.4, c2y = 12.4 },
+      { x = 13.2, y = 14.4, c1x = 13.8, c1y = 15.8, c2x = 13.1, c2y = 15.3 },
+      { x = 2.8, y = 4.2, c1x = 13.7, c1y = 8.4, c2x = 8.9, c2y = 3.6 },
+      { x = 2.5, y = 3.4, c1x = 2.3, c1y = 4.3, c2x = 2, c2y = 3.8 },
+    },
+  }, {
+    type = "segments", action = "fill", fillColor = { white = 0 }, closed = true,
+    coordinates = {
+      { x = 4.5, y = 6.3 },
+      { x = 11.3, y = 12.1, c1x = 7.6, c1y = 6.8, c2x = 10.2, c2y = 9.1 },
+      { x = 10.8, y = 13.8, c1x = 11.5, c1y = 12.7, c2x = 11.3, c2y = 13.3 },
+      { x = 2.5, y = 16.8, c1x = 8.5, c1y = 16, c2x = 5.4, c2y = 16.9 },
+      { x = 2, y = 15.8, c1x = 2, c1y = 16.8, c2x = 1.7, c2y = 16.2 },
+      { x = 4.4, y = 6.8, c1x = 4.1, c1y = 13, c2x = 4.9, c2y = 9.7 },
+      { x = 4.5, y = 6.3, c1x = 4.3, c1y = 6.5, c2x = 4.3, c2y = 6.3 },
+    },
+  }, {
+    -- Clear space behind the badge keeps it legible on either menu bar theme.
+    type = "circle", action = "fill", compositeRule = "clear",
+    center = { x = 14.5, y = 14 }, radius = 4,
+  })
+  local function line(x1, y1, x2, y2)
+    canvas:appendElements({
+      type = "segments", action = "stroke", strokeColor = { white = 0 },
+      strokeWidth = 1.5, strokeCapStyle = "round", closed = false,
+      coordinates = { { x = x1, y = y1 }, { x = x2, y = y2 } },
+    })
+  end
+  if enabled then
+    line(12.75, 12.25, 16.25, 15.75)
+    line(16.25, 12.25, 12.75, 15.75)
+  else
+    line(13, 12, 13, 16)
+    line(16, 12, 16, 16)
+  end
+  local icon = canvas:imageFromCanvas()
+  canvas:delete()
+  return icon
+end
+
+local function updateStatusIcons()
+  if state.menubar then
+    state.menubar:setTitle("")
+    state.menubar:setIcon(makeStatusIcon(state.enabled), true)
+    state.menubar:setTooltip("Typeless paywall closer — " .. (state.enabled and "Enabled" or "Paused"))
+  end
+  if state.dockCanvas then
+    state.dockCanvas[2].image = makeStatusIcon(state.enabled, 128)
+    hs.dockicon.tileUpdate()
+  end
+end
+
 local function setupMenubar()
-  if not M.config.menubar or state.menubar then return end
-  state.menubar = hs.menubar.new()
+  if (not M.config.menubar and not M.config.dockIcon) or state.menubar then return end
+  -- A hidden menu keeps the same controls available from a Dock click.
+  state.menubar = hs.menubar.new(M.config.menubar)
   if not state.menubar then return end
-  state.menubar:setTitle("⌧")
-  state.menubar:setTooltip("Typeless paywall closer")
+  updateStatusIcons()
   state.menubar:setMenu(buildMenu)
+end
+
+local function setupDock()
+  if not M.config.dockIcon or state.dockCanvas then return end
+  state.dockPrevious = {
+    visible = hs.dockIcon(), canvas = hs.dockicon.tileCanvas(),
+    click = hs.dockIconClickCallback, console = hs.openConsoleOnDockClick(),
+  }
+  hs.dockIcon(true)
+  local size = hs.dockicon.tileSize()
+  state.dockCanvas = hs.canvas.new({ x = 0, y = 0, w = size.w, h = size.h })
+  state.dockCanvas:appendElements({
+    type = "rectangle", action = "fill", fillColor = { hex = "#F4F5F7" },
+    roundedRectRadii = { xRadius = size.w * 0.19, yRadius = size.h * 0.19 },
+    frame = { x = size.w * 0.08, y = size.h * 0.08, w = size.w * 0.84, h = size.h * 0.84 },
+  }, {
+    type = "image", image = makeStatusIcon(state.enabled, 128),
+    frame = { x = size.w * 0.18, y = size.h * 0.16, w = size.w * 0.64, h = size.h * 0.64 },
+  })
+  hs.dockicon.tileCanvas(state.dockCanvas)
+  hs.openConsoleOnDockClick(false)
+  hs.dockIconClickCallback = function()
+    if state.menubar then state.menubar:popupMenu(hs.mouse.absolutePosition()) end
+  end
+  hs.dockicon.tileUpdate()
+end
+
+local function teardownDock()
+  if not state.dockCanvas then return end
+  local previous = state.dockPrevious
+  hs.dockIconClickCallback = previous.click
+  hs.openConsoleOnDockClick(previous.console)
+  hs.dockicon.tileCanvas(previous.canvas)
+  hs.dockIcon(previous.visible)
+  state.dockCanvas:delete()
+  state.dockCanvas, state.dockPrevious = nil, nil
 end
 
 function M.setEnabled(on)
   state.enabled = on and true or false
   record("i", state.enabled and "resumed" or "paused")
-  if state.menubar then state.menubar:setTitle(state.enabled and "⌧" or "⌧∙") end
+  updateStatusIcons()
   return M
 end
 
@@ -623,6 +726,7 @@ function M.start()
   state.appWatcher:start()
   state.timer = hs.timer.doEvery(M.config.activeInterval, tick)
   setupMenubar()
+  setupDock()
   attach()
   if M.config.micTrigger and M.micInUse() == nil then
     record("w", "no input device could be queried; scanning at activeInterval all the time")
@@ -635,6 +739,7 @@ function M.stop()
   if state.pendingPress then state.pendingPress:stop(); state.pendingPress = nil end
   if state.appWatcher then state.appWatcher:stop() end
   if state.timer then state.timer:stop() end
+  teardownDock()
   if state.menubar then state.menubar:delete() end
   state.appWatcher, state.timer, state.menubar = nil, nil, nil
   detach()

@@ -4,7 +4,11 @@ All notable changes to this project are documented here. Dates are Australia/Syd
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- Optional Dock icon with the Typeless-inspired mark and click-to-open controls. Set `dockIcon = true` and `menubar = false` for Dock-only display.
+
+### Fixed
+- Replace the tiny Unicode menu-bar glyph with a drawn template icon inspired by Typeless's two-part feather mark. A lower-right close badge distinguishes the helper and changes to pause bars when paused; the icon follows the menu bar's appearance.
 
 ## v0.2.0 - 2026-09-06
 

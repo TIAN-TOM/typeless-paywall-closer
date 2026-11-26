@@ -55,7 +55,7 @@ Then, once:
 2. In **System Settings › Privacy & Security › Accessibility**, enable **Hammerspoon**.
 3. Quit and reopen Hammerspoon. Until you do, the Accessibility API refuses requests to an already-running Typeless.
 
-A `⌧` item appears in the menu bar. That is the whole product.
+A Typeless-inspired feather icon with a close badge appears in the menu bar. That is the whole product.
 
 **Update:** `git pull`, then `./install.sh` again. **Uninstall:** `./install.sh uninstall` (Hammerspoon itself stays).
 **Skip the launchd agent:** `KEEPALIVE=0 ./install.sh`; Hammerspoon then relies on its login item only.
@@ -98,15 +98,25 @@ Without the restart every AX request to Typeless returns "The accessibility API 
 | Target | Typeless desktop, bundle id `now.typeless.desktop`, verified on 2.5.0 |
 | Permission | Accessibility, granted to Hammerspoon |
 
-## Menu bar
+## Menu bar and Dock
 
-The `⌧` item exposes everything you need day to day:
+The Typeless-inspired feather icon with a close badge exposes everything you need day to day:
 
 - **Enabled / Paused.** Pausing stops scanning; the process stays attached.
 - **Status lines.** Accessibility granted or missing, Typeless attached (with pid) or not running, current scan mode, last close and closes this session.
 - **Actions.** Scan now, Dump AX tree to console, Open log file, Open Accessibility settings (when missing), Reload Hammerspoon.
 
-The icon changes to `⌧∙` while paused.
+The two swept shapes echo Typeless's tray mark; a lower-right close badge identifies this helper. The badge changes to pause bars while paused. The icon is drawn from paths, does not depend on font glyphs or Typeless's installed assets, and automatically follows the menu bar's light or dark appearance.
+
+To show only a Dock icon, set these options in `init.lua` before `typeless.start()`:
+
+```lua
+hs.menuIcon(false)
+typeless.config.menubar = false
+typeless.config.dockIcon = true
+```
+
+The Dock icon uses the same feather mark on a light rounded tile. Click it to open the controls above; the close badge changes to pause bars when paused. It occupies Hammerspoon's Dock tile, so its hover name remains Hammerspoon. Background scanning is unaffected by the display location.
 
 ## Staying alive
 

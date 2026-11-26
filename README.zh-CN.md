@@ -53,7 +53,7 @@ git clone https://github.com/TIAN-TOM/typeless-paywall-closer.git && cd typeless
 2. 在 **系统设置 › 隐私与安全性 › 辅助功能** 里打开 **Hammerspoon**。
 3. 退出并重新打开 Hammerspoon。不重启的话，辅助功能 API 会拒绝对已运行的 Typeless 发出的请求。
 
-菜单栏出现 `⌧` 图标，安装就完成了。
+菜单栏出现带关闭叉号的 Typeless 风格羽翼图标，安装就完成了。
 
 **更新：** `git pull` 后再跑一次 `./install.sh`。**卸载：** `./install.sh uninstall`，Hammerspoon 本身会保留。
 **不要 launchd 守护：** `KEEPALIVE=0 ./install.sh`，Hammerspoon 只靠登录项启动。
@@ -96,15 +96,25 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.hammerspoon.keepaliv
 | 目标应用 | Typeless 桌面版，Bundle ID `now.typeless.desktop`，已在 2.5.0 验证 |
 | 权限 | 辅助功能，授予 Hammerspoon |
 
-## 菜单栏
+## 菜单栏与 Dock
 
-`⌧` 图标包含日常需要的一切：
+带关闭叉号的 Typeless 风格羽翼图标包含日常需要的一切：
 
 - **Enabled / Paused。** 暂停后停止扫描，进程仍保持挂载。
 - **状态行。** 辅助功能是否授权、Typeless 是否挂载（含 pid）、当前扫描档位、最近一次关闭和本次会话关闭次数。
 - **操作。** Scan now、Dump AX tree to console、Open log file、缺权限时的 Open Accessibility settings、Reload Hammerspoon。
 
-暂停时图标变为 `⌧∙`。
+图标参考 Typeless 菜单栏标记的双片羽翼轮廓，右下角的关闭叉号用于区分本工具；暂停时叉号变为双竖线。图标由路径绘制，不依赖特殊字符字体或 Typeless 的安装文件，并自动适配菜单栏的深浅色外观。
+
+如需只显示在 Dock，在 `init.lua` 中、`typeless.start()` 之前设置：
+
+```lua
+hs.menuIcon(false)
+typeless.config.menubar = false
+typeless.config.dockIcon = true
+```
+
+Dock 使用浅色圆角底板上的同款羽翼图标，点击可打开上述控制菜单。暂停时叉号仍会变为双竖线。它使用 Hammerspoon 的 Dock 位置，因此悬停名称仍为 Hammerspoon；后台扫描不受显示位置影响。
 
 ## 常驻守护
 
